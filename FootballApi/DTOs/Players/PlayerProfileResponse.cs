@@ -11,6 +11,7 @@ public record PlayerProfileResponse
     public string? Nationality { get; init; }
     public PlayerStatusResponse Status { get; init; }
     public PlayerTeamResponse? CurrentTeam { get; init; }
+    public string CurrentTeamCode { get; init; } = "---";
     public PlayerTeamResponse? ParentTeam { get; init; }   // CLB chủ quản khi đang mượn
     public PlayerRelation Relation { get; init; }
     public DateOnly? LoanEndDate { get; init; }

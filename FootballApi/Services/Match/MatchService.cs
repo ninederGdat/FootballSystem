@@ -1,3 +1,4 @@
+using FootballApi.Common;
 using FootballApi.Common.Exceptions;
 using FootballApi.DTOs.Common;
 using FootballApi.DTOs.Matches;
@@ -110,17 +111,20 @@ public class MatchService : IMatchService
         MatchClean match, long? viewTeamId, IReadOnlyDictionary<long, TeamClean> teamsById)
     {
         var flip = viewTeamId is { } v && NeedsFlip(match, v);
+        var opponentTeamId = flip ? match.TeamId : match.OpponentTeamId;
+        var opponentName = flip
+            ? teamsById.GetValueOrDefault(match.TeamId!.Value)?.Name ?? "Unknown"
+            : match.OpponentName;
 
         return new MatchSummaryResponse
         {
             MatchId = match.MatchId,
             TeamId = flip ? viewTeamId : match.TeamId,
-            OpponentTeamId = flip ? match.TeamId : match.OpponentTeamId,
+            OpponentTeamId = opponentTeamId,
             MatchDate = match.MatchDate,
 
-            OpponentName = flip
-               ? teamsById.GetValueOrDefault(match.TeamId!.Value)?.Name ?? "Unknown"
-               : match.OpponentName,
+            OpponentName = opponentName,
+            OpponentCode = TeamCode.For(opponentTeamId, opponentName),
             HomeOrAway = flip ? FlipHomeOrAway(match.HomeOrAway) : match.HomeOrAway,
             CompetitionName = match.CompetitionName,
             ScoreHome = match.RegularScoreHome(),

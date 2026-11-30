@@ -1,3 +1,4 @@
+using FootballApi.Common;
 using FootballApi.DTOs.Common;
 using FootballApi.DTOs.Players;
 using FootballApi.Repositories.Player;
@@ -115,6 +116,7 @@ namespace FootballApi.Services.Player
                 },
 
                 CurrentTeam = currentTeam,
+                CurrentTeamCode = TeamCode.For(player.CurrentTeamId, currentTeam?.TeamName),
                 ParentTeam = parentTeam,
                 LoanEndDate = loanEnd,
                 PreferredPosition = position is null ? null : new PlayerPositionResponse

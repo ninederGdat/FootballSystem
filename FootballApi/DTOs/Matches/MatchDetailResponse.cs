@@ -1,3 +1,4 @@
+using FootballApi.Common;
 using FootballApi.DTOs.Lineups;
 using FootballSystem.Shared.Models.Clean;
 
@@ -8,6 +9,7 @@ public record MatchDetailResponse(
     long? TeamId,
     long? OpponentTeamId,
     string OpponentName,
+    string OpponentCode,
     long? CompetitionId,
     string? CompetitionName,
     DateTime MatchDate,
@@ -28,6 +30,7 @@ public record MatchDetailResponse(
         clean.TeamId,
         clean.OpponentTeamId,
         clean.OpponentName,
+        TeamCode.For(clean.OpponentTeamId, clean.OpponentName),
         clean.CompetitionId,
         clean.CompetitionName,
         clean.MatchDate,

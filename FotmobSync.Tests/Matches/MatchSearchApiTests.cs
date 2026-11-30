@@ -367,6 +367,36 @@ public class MatchSearchApiTests
         Assert.Null(item.ScoreAway);
     }
 
+    [Fact]
+    public async Task SearchMatchesAsync_FlippedInternalMatch_ReturnsOpponentCode()
+    {
+        var row = Match(1, teamId: 9848, opponentTeamId: 8455);
+        row.OpponentName = "Chelsea";
+        var repository = new RecordingMatchRepository { Items = [row], TotalCount = 1 };
+
+        var result = await CreateService(repository).SearchMatchesAsync(
+            new MatchSearchQuery { TeamId = 8455 });
+        var item = Assert.Single(result.Data);
+
+        Assert.Equal(8455, item.TeamId);
+        Assert.Equal(9848, item.OpponentTeamId);
+        Assert.Equal("Strasbourg", item.OpponentName);
+        Assert.Equal("RCSA", item.OpponentCode);
+    }
+
+    [Fact]
+    public async Task SearchMatchesAsync_NonFlippedMatch_ReturnsNameBasedOpponentCode()
+    {
+        var row = Match(1, teamId: 8455, opponentTeamId: 9999);
+        row.OpponentName = "Liverpool";
+        var repository = new RecordingMatchRepository { Items = [row], TotalCount = 1 };
+
+        var result = await CreateService(repository).SearchMatchesAsync(new MatchSearchQuery());
+        var item = Assert.Single(result.Data);
+
+        Assert.Equal("LIV", item.OpponentCode);
+    }
+
     private static MatchService CreateService(RecordingMatchRepository repository) =>
         new(
             repository,
@@ -379,7 +409,11 @@ public class MatchSearchApiTests
                     new SeasonDefinition("2025-26", "2025/26", SeasonStart, SeasonEnd)
                 ]
             })),
-            new FakeTeamRepository([new TeamClean { TeamId = 8455 }, new TeamClean { TeamId = 100 }]));
+            new FakeTeamRepository([
+                new TeamClean { TeamId = 8455, Name = "Chelsea" },
+                new TeamClean { TeamId = 100 },
+                new TeamClean { TeamId = 9848, Name = "Strasbourg" }
+            ]));
 
     private static MatchClean Match(long id, long? teamId = 8455, long? opponentTeamId = 100) => new()
     {

@@ -13,6 +13,7 @@ public class MatchSummaryResponse
     public long? OpponentTeamId { get; set; }
     public DateTime MatchDate { get; set; }
     public string OpponentName { get; set; } = string.Empty;
+    public string OpponentCode { get; set; } = "---";
     public string? HomeOrAway { get; set; }
     public string? CompetitionName { get; set; }
     /// <summary>Tỉ số hết giờ (sau hiệp phụ nếu có), không gồm luân lưu. Luôn theo thứ tự chủ nhà – khách.</summary>

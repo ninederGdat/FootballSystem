@@ -148,7 +148,7 @@ export function PlayerDetailPage() {
                     )}
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center font-data-mono text-[10px] text-primary font-bold">
-                        {player.currentTeam.teamName.slice(0, 3).toUpperCase()}
+                        {player.currentTeamCode}
                       </span>
                       <span className="text-on-surface">
                         {player.currentTeam.teamName}

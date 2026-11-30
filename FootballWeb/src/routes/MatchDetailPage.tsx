@@ -7,10 +7,6 @@ import { MatchHeader } from "../components/match/MatchHeader";
 import { Formation, SubstitutesList } from "../components/match/Lineup";
 import { getTrackedTeam } from "../lib/teams";
 
-function fallbackCode(name: string): string {
-  return name.slice(0, 3).toUpperCase();
-}
-
 export function MatchDetailPage() {
   const { matchId } = useParams<{ matchId: string }>();
   const id = Number(matchId);
@@ -28,8 +24,8 @@ export function MatchDetailPage() {
   const ours = data.teamId != null ? getTrackedTeam(data.teamId) : undefined;
   const ourCode = ours?.abbr ?? "UNK";
   const isHome = data.homeOrAway === "home";
-  const homeCode = isHome ? ourCode : fallbackCode(data.opponentName);
-  const awayCode = isHome ? fallbackCode(data.opponentName) : ourCode;
+  const homeCode = isHome ? ourCode : data.opponentCode;
+  const awayCode = isHome ? data.opponentCode : ourCode;
 
   const substitutes = data.lineup?.substitutes ?? [];
   const subsUsed = substitutes.filter((s) => s.minuteIn !== null).length;

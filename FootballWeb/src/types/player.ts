@@ -36,6 +36,7 @@ export interface PlayerProfileDTO {
   nationality: string | null;
   status: PlayerStatusDTO;
   currentTeam: PlayerTeamDTO | null;
+  currentTeamCode: string;
   preferredPosition: PlayerPositionDTO | null;
   parentTeam: PlayerTeamDTO | null; // only when on loan; the owning club
   loanEndDate: string | null; // "YYYY-MM-DD", only when on loan

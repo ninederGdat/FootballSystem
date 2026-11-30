@@ -7,10 +7,6 @@ import {
 } from "../../lib/format";
 import { getTrackedTeam } from "../../lib/teams";
 
-function fallbackCode(name: string): string {
-  return name.slice(0, 3).toUpperCase();
-}
-
 const OUTCOME_STYLES: Record<string, string> = {
   WIN: "bg-green-500/10 text-green-400",
   LOSS: "bg-red-500/10 text-red-400",
@@ -30,8 +26,8 @@ export function MatchHeader({ match }: { match: MatchResponse }) {
   const isHome = match.homeOrAway === "home";
   const homeName = isHome ? ourName : match.opponentName;
   const awayName = isHome ? match.opponentName : ourName;
-  const homeCode = isHome ? ourCode : fallbackCode(match.opponentName);
-  const awayCode = isHome ? fallbackCode(match.opponentName) : ourCode;
+  const homeCode = isHome ? ourCode : match.opponentCode;
+  const awayCode = isHome ? match.opponentCode : ourCode;
   // score_home / score_away đã theo thứ tự chủ nhà – khách, cùng thứ tự với hai khối tên đội.
   const homeScore = match.scoreHome;
   const awayScore = match.scoreAway;

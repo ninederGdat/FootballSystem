@@ -56,6 +56,7 @@ export interface MatchResponse {
   teamId: number | null;
   opponentTeamId: number | null;
   opponentName: string;
+  opponentCode: string;
   competitionId: number | null;
   competitionName: string | null;
   matchDate: string; // ISO datetime string from the wire
@@ -76,6 +77,7 @@ export type MatchStatus = "UPCOMING" | "live" | "FINISHED" | "cancelled";
 export interface MatchSummaryDTO {
   matchId: number;
   opponentName: string;
+  opponentCode: string;
   teamId: number | null;
   opponentTeamId: number | null;
   competitionName: string;

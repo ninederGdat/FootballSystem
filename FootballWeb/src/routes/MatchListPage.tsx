@@ -21,15 +21,8 @@ function defaultSortFor(status: MatchStatus | "all"): SortDir {
   return status === "FINISHED" ? "desc" : "asc";
 }
 
-function fallbackCode(name: string): string {
-  return name.slice(0, 3).toUpperCase();
-}
-
-// Tracked clubs own their official abbreviation (CFC/RCSA). Anything else
-// falls back to the first 3 letters of its display name.
-function teamAbbr(teamId: number | null, name: string): string {
-  const tracked = teamId != null ? getTrackedTeam(teamId) : undefined;
-  return tracked?.abbr ?? fallbackCode(name);
+function trackedAbbr(teamId: number | null): string {
+  return teamId != null ? (getTrackedTeam(teamId)?.abbr ?? "UNK") : "UNK";
 }
 
 // Unlike competition, MatchSearchQuery already has a `Season` field —
@@ -607,8 +600,8 @@ export function MatchListPage() {
                     const awayName = home ? match.opponentName : rowClubName;
                     const homeId = home ? match.teamId : match.opponentTeamId;
                     const awayId = home ? match.opponentTeamId : match.teamId;
-                    const homeCode = teamAbbr(homeId, homeName);
-                    const awayCode = teamAbbr(awayId, awayName);
+                    const homeCode = home ? trackedAbbr(match.teamId) : match.opponentCode;
+                    const awayCode = home ? match.opponentCode : trackedAbbr(match.teamId);
                     const badge = statusBadge(match.status);
                     const pill = scorePill(match);
 

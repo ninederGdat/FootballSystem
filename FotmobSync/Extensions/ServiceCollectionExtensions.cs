@@ -1,4 +1,3 @@
-using FotmobSync.Clients;
 using FotmobSync.Infrastructure.External;
 using FotmobSync.Infrastructure.External.Fotmob.Mapping;
 using FotmobSync.Infrastructure.Resolvers.PlayingTime;
@@ -43,7 +42,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PositionService>();
 
         services.AddSingleton<FotmobBrowserClient>();
-        services.AddHttpClient<FotmobClient>();
 
         // Register workflow
         services.AddScoped<ClubRefreshWorkflow>();

@@ -20,9 +20,6 @@ builder.Logging.AddConsole();
 builder.Services.Configure<QuartzSyncOptions>(
     builder.Configuration.GetSection(QuartzSyncOptions.SectionName));
 
-builder.Services.Configure<FotmobOptions>(
-    builder.Configuration.GetSection(FotmobOptions.SectionName));
-
 builder.Services.AddFotmobSyncServices();
 
 var quartzOptions = builder.Configuration

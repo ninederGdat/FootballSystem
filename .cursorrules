@@ -129,15 +129,11 @@ public long Id { get; set; }
 
 ## Clients
 
-### Standard HTTP Operations
-```csharp
-FotmobClient
-```
-
-### Browser Automation / Playwright
+### FotMob Data Access / Playwright
 ```csharp
 FotmobBrowserClient
 ```
+Use the browser client for team, match and player API responses so FotMob's page JavaScript signs requests. Player data retains the `__NEXT_DATA__` fallback.
 
 ---
 

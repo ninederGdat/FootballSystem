@@ -56,7 +56,9 @@ Cloudflare Pages (React) ──► Render (FootballApi, ASP.NET Core)
 6. **Matches** – schedule and results.
 7. **Lineup backfill** – lineups, `lineup_players` and match events for finished matches that are missing them.
 
-Player detail pages are scraped with Playwright, because the data lives in the page's `__NEXT_DATA__` script tag. Everything else uses plain `HttpClient`. `FotmobSync` talks to Supabase directly and does not reference the API's repositories.
+FotMob team, match and player data is fetched through `FotmobBrowserClient`: Playwright loads the corresponding page, FotMob's JavaScript signs its API requests, and the worker captures their responses. Player data falls back to the page's `__NEXT_DATA__` when its API response is unavailable. No static FotMob x-mas token is required. `FotmobSync` talks to Supabase directly and does not reference the API's repositories.
+
+Match events keep FotMob's event ID when it is positive. If it is missing or zero, the worker derives a stable negative ID from the match and raw event fields. Duplicate IDs within an upsert batch are reduced to the first event and logged; the dropped event details are included in the warning.
 
 ### API endpoints
 
@@ -95,7 +97,6 @@ Swagger is enabled in the Development environment only.
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - Node.js 22 and npm
 - A [Supabase](https://supabase.com/) project with the schema described in `docs/database_schema.md`
-- A Fotmob token for the sync worker
 
 The repository contains no SQL scripts, migrations, triggers or database functions. Create the schema from `docs/database_schema.md` and check the deployed constraints yourself before running the sync or the API.
 
@@ -107,7 +108,6 @@ Set these as environment variables (or in `appsettings.Development.json`):
 Supabase__Url=your_supabase_url
 Supabase__AnonKey=your_supabase_anon_key
 Supabase__ServiceRoleKey=your_supabase_service_role_key   # sync worker only
-Fotmob__XMasToken=your_fotmob_token                       # sync worker only
 ```
 
 Never give the service role key to the API or the frontend.

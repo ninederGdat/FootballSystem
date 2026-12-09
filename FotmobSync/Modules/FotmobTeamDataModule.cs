@@ -1,5 +1,5 @@
 using System.Text.Json;
-using FotmobSync.Clients;
+using FotmobSync.Infrastructure.External;
 using FotmobSync.Models.Raw;
 using Microsoft.Extensions.Logging;
 
@@ -15,10 +15,10 @@ public class FotmobTeamDataModule
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly FotmobClient _client;
+    private readonly FotmobBrowserClient _client;
     private readonly ILogger<FotmobTeamDataModule> _logger;
 
-    public FotmobTeamDataModule(FotmobClient client, ILogger<FotmobTeamDataModule> logger)
+    public FotmobTeamDataModule(FotmobBrowserClient client, ILogger<FotmobTeamDataModule> logger)
     {
         _client = client;
         _logger = logger;

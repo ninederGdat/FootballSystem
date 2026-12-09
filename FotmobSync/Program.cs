@@ -60,12 +60,6 @@ if (runOnce)
     return;
 }
 
-if (!OneShotRunner.InitializeFotmobClient(host.Services, logger))
-{
-    Environment.ExitCode = 1;
-    return;
-}
-
 var resolver = host.Services
     .GetRequiredService<IPositionRoleResolver>();
 

@@ -1,8 +1,5 @@
-using FotmobSync.Clients;
 using FotmobSync.Infrastructure.Resolvers.PositionRole;
-using FotmobSync.Options;
 using FotmobSync.Services;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -12,9 +9,6 @@ public static class OneShotRunner
 {
     public static async Task<int> RunOnceAsync(IServiceProvider services, ILogger logger)
     {
-        if (!InitializeFotmobClient(services, logger))
-            return 1;
-
         var resolver = services
             .GetRequiredService<IPositionRoleResolver>();
 
@@ -45,28 +39,5 @@ public static class OneShotRunner
 
             return 1;
         }
-    }
-
-
-    public static bool InitializeFotmobClient(IServiceProvider services, ILogger logger)
-    {
-        var configuration = services.GetRequiredService<IConfiguration>();
-        var fotmobOptions = configuration
-            .GetSection(FotmobOptions.SectionName)
-            .Get<FotmobOptions>() ?? new FotmobOptions();
-
-        var fotmobClient = services.GetRequiredService<FotmobClient>();
-
-        if (string.IsNullOrWhiteSpace(fotmobOptions.XMasToken))
-        {
-            logger.LogCritical(
-                "Fotmob:XMasToken is not configured. Set it via appsettings.Development.json (local) " +
-                "or the FOTMOB__XMASTOKEN environment variable / GitHub Secret (production).");
-
-            return false;
-        }
-
-        fotmobClient.SetXMasToken(fotmobOptions.XMasToken);
-        return true;
     }
 }

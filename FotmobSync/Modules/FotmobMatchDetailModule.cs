@@ -1,5 +1,5 @@
 using System.Text.Json;
-using FotmobSync.Clients;
+using FotmobSync.Infrastructure.External;
 using FotmobSync.Models.Raw;
 
 namespace FotmobSync.Modules;
@@ -11,11 +11,11 @@ public class FotmobMatchDetailModule
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly FotmobClient _client;
+    private readonly FotmobBrowserClient _client;
     private readonly ILogger<FotmobMatchDetailModule> _logger;
 
     public FotmobMatchDetailModule(
-        FotmobClient client,
+        FotmobBrowserClient client,
         ILogger<FotmobMatchDetailModule> logger)
     {
         _client = client;

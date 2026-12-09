@@ -1,3 +1,7 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using FootballSystem.Shared.Models.Clean;
 using FotmobSync.Models.Raw;
@@ -50,7 +54,7 @@ public static class MatchEventMapper
         return new MatchEventUpsert
         {
             MatchId = matchId,
-            FotmobEventId = raw.EventId,
+            FotmobEventId = raw.EventId > 0 ? raw.EventId : CreateSyntheticEventId(raw, matchId),
             EventType = eventType,
             EventOrder = raw.SourceIndex,
             Minute = raw.Time,
@@ -82,6 +86,47 @@ public static class MatchEventMapper
             .Select(x => x!)
             .ToList();
     }
+
+    public static (List<MatchEventUpsert> Kept, List<MatchEventUpsert> Dropped) DeduplicateByFotmobEventId(
+        List<MatchEventUpsert> events)
+    {
+        var seen = new HashSet<long>();
+        var kept = new List<MatchEventUpsert>(events.Count);
+        var dropped = new List<MatchEventUpsert>();
+
+        foreach (var item in events)
+        {
+            if (seen.Add(item.FotmobEventId))
+                kept.Add(item);
+            else
+                dropped.Add(item);
+        }
+
+        return (kept, dropped);
+    }
+
+    private static long CreateSyntheticEventId(MatchEventRaw raw, long matchId)
+    {
+        var canonical = string.Join("|", new[]
+        {
+            FormatCanonicalField(matchId.ToString(CultureInfo.InvariantCulture)),
+            FormatCanonicalField(raw.Type),
+            FormatCanonicalField(raw.Time.ToString(CultureInfo.InvariantCulture)),
+            FormatCanonicalField(raw.OverloadTime?.ToString(CultureInfo.InvariantCulture)),
+            FormatCanonicalField(raw.IsHome.ToString(CultureInfo.InvariantCulture)),
+            FormatCanonicalField(raw.Player?.Id?.ToString(CultureInfo.InvariantCulture)),
+            FormatCanonicalField(raw.Card),
+            FormatCanonicalField(raw.OwnGoal?.ToString(CultureInfo.InvariantCulture))
+        });
+
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(canonical));
+        return BinaryPrimitives.ReadInt64BigEndian(hash.AsSpan(0, sizeof(long))) | long.MinValue;
+    }
+
+    private static string FormatCanonicalField(string? value) =>
+        value is null
+            ? "-1:"
+            : $"{value.Length.ToString(CultureInfo.InvariantCulture)}:{value}";
 
     /// <summary>
     /// "Goal" + ownGoal -> own_goal | goal

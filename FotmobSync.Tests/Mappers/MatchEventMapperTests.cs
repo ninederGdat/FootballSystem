@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FootballSystem.Shared.Models.Clean;
 using FotmobSync.Mappers;
 using FotmobSync.Models.Raw;
 using Xunit;
@@ -7,6 +8,65 @@ namespace FotmobSync.Tests.Mappers;
 
 public class MatchEventMapperTests
 {
+    [Fact]
+    public void ToUpsert_PositiveEventId_PreservesRealId()
+    {
+        var raw = CreateRaw("""{"eventId":17,"type":"Goal","time":12,"isHome":true}""");
+
+        var result = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+
+        Assert.NotNull(result);
+        Assert.Equal(17, result.FotmobEventId);
+    }
+
+    [Fact]
+    public void ToUpsert_ZeroEventId_ReturnsNegativeSyntheticId()
+    {
+        var raw = CreateRaw("""{"eventId":0,"type":"Goal","time":12,"isHome":true}""");
+
+        var result = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+
+        Assert.NotNull(result);
+        Assert.True(result.FotmobEventId < 0);
+    }
+
+    [Fact]
+    public void ToUpsert_MissingEventId_ReturnsNegativeSyntheticId()
+    {
+        var raw = CreateRaw("""{"type":"Goal","time":12,"isHome":true}""");
+
+        var result = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+
+        Assert.NotNull(result);
+        Assert.True(result.FotmobEventId < 0);
+    }
+
+    [Fact]
+    public void ToUpsert_ZeroEventId_SameInputReturnsSameSyntheticId()
+    {
+        var raw = CreateRaw("""{"eventId":0,"type":"Goal","time":12,"isHome":true}""");
+
+        var first = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+        var second = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Equal(first.FotmobEventId, second.FotmobEventId);
+    }
+
+    [Fact]
+    public void ToUpsert_ZeroEventId_DifferentMatchIdsReturnDifferentSyntheticIds()
+    {
+        var raw = CreateRaw("""{"eventId":0,"type":"Goal","time":12,"isHome":true}""");
+
+        var first = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
+        var second = raw.ToUpsert(56, 100, 200, 100, new HashSet<long>());
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.NotEqual(first.FotmobEventId, second.FotmobEventId);
+    }
+
     [Theory]
     [InlineData("Goal", null, null, "goal")]
     [InlineData("Goal", true, null, "own_goal")]
@@ -168,6 +228,21 @@ public class MatchEventMapperTests
         var result = raw.ToUpsert(55, 100, 200, 100, new HashSet<long>());
 
         Assert.Null(result);
+    }
+
+    [Fact]
+    public void DeduplicateByFotmobEventId_KeepsFirstAndReturnsDuplicatesAsDropped()
+    {
+        var first = new MatchEventUpsert { FotmobEventId = -1, EventType = "goal" };
+        var duplicate = new MatchEventUpsert { FotmobEventId = -1, EventType = "yellow" };
+        var unique = new MatchEventUpsert { FotmobEventId = -2, EventType = "red" };
+
+        var result = MatchEventMapper.DeduplicateByFotmobEventId([first, duplicate, unique]);
+
+        Assert.Collection(result.Kept,
+            item => Assert.Same(first, item),
+            item => Assert.Same(unique, item));
+        Assert.Collection(result.Dropped, item => Assert.Same(duplicate, item));
     }
 
     private static MatchEventRaw CreateRaw(string json, int sourceIndex = 0)

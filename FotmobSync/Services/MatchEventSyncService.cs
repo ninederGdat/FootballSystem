@@ -68,7 +68,19 @@ public class MatchEventSyncService : IMatchEventSyncService
         if (events.Count == 0)
             return;
 
-        await UpsertAsync(events, matchId);
+        var (keptEvents, droppedEvents) = MatchEventMapper.DeduplicateByFotmobEventId(events);
+        if (droppedEvents.Count > 0)
+        {
+            var droppedDetails = string.Join("; ", droppedEvents.Select(e =>
+                $"{e.EventType} at minute {e.Minute} (key {e.FotmobEventId})"));
+            _logger.LogWarning(
+                "Match {MatchId}: dropped {Count} events with duplicate FotmobEventId before upsert: {Events}",
+                matchId,
+                droppedEvents.Count,
+                droppedDetails);
+        }
+
+        await UpsertAsync(keptEvents, matchId);
     }
 
     /// <summary>

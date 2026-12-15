@@ -21,7 +21,9 @@ using FootballApi.Services.SyncRun;
 using FootballSystem.Shared.Infrastructure;
 using Microsoft.Extensions.Options;
 using FootballApi.Common.Health;
+using FootballApi.Common.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +42,24 @@ builder.Services.AddOptions<SeasonOptions>()
     .BindConfiguration(SeasonOptions.SectionName)
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<SeasonOptions>, SeasonOptionsValidator>();
+
+builder.Services.AddOptions<RateLimitOptions>()
+    .BindConfiguration(RateLimitOptions.SectionName)
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<RateLimitOptions>, RateLimitOptionsValidator>();
+
+// Render terminates TLS and forwards the client address via X-Forwarded-For.
+// The container is not reachable directly, so trusting the immediate peer is
+// acceptable; ForwardLimit = 1 keeps only the rightmost (proxy-added) entry.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+builder.Services.AddRateLimiter(RateLimitSetup.Apply);
 
 
 // --- Frontend CORS policy -------------------------------------------------
@@ -113,6 +133,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 
+app.UseForwardedHeaders();
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
@@ -133,12 +155,16 @@ if (app.Environment.IsDevelopment())
 // Must run before UseAuthorization, and before MapControllers.
 app.UseCors(FrontendCorsPolicy);
 
+app.UseRateLimiter();
+
 app.UseAuthorization();
 
 app.MapControllers();
 
 // Liveness: process is up. Does not touch Supabase. Render keeps using this one.
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Exempt from rate limiting so platform health checks never get throttled.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
+    .DisableRateLimiting();
 
 // Readiness: dependencies are reachable (Supabase). 200 = ready, 503 = not ready.
 app.MapHealthChecks("/health/ready", new HealthCheckOptions

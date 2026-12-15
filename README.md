@@ -164,11 +164,13 @@ dotnet test FotmobSync.Tests
 - `/health` is liveness only (no database access) and is what Render uses. `/health/ready` also checks that Supabase is reachable and returns `503` if not; do not point Render at it, because a database blip would take the whole API out of rotation.
 - Environment variables:
 
-| Key                       | Description                                                                         |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| `Supabase__Url`           | Supabase project URL                                                                |
-| `Supabase__AnonKey`       | Supabase anon key (the API only reads data)                                         |
-| `Cors__AllowedOrigins__0` | Deployed frontend origin, e.g. `https://footballsystem.pages.dev` (no trailing `/`) |
+| Key                          | Description                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------- |
+| `Supabase__Url`              | Supabase project URL                                                                |
+| `Supabase__AnonKey`          | Supabase anon key (the API only reads data)                                         |
+| `Cors__AllowedOrigins__0`    | Deployed frontend origin, e.g. `https://footballsystem.pages.dev` (no trailing `/`) |
+| `RateLimiting__PermitLimit`  | Requests allowed per IP per window (default `60`)                                   |
+| `RateLimiting__WindowSeconds`| Fixed window length in seconds, 1-3600 (default `60`)                               |
 
 **FootballWeb (Cloudflare Pages)**
 

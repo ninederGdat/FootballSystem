@@ -1,3 +1,7 @@
+# Repository guidance
+- Read `AGENTS.md` in the repository root before exploring or changing code, and follow it.
+- Let `AGENTS.md` take precedence over conflicts about commands and conventions.
+
 # Testing rules
 
 - Project: .NET (net10.0), tests live in FotmobSync.Tests, organised by feature folder.

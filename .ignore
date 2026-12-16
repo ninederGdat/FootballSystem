@@ -1,0 +1,4 @@
+# Keep bulky or generated files out of agent search.
+FootballWeb/package-lock.json
+.opencode/package-lock.json
+FootballWeb/tsconfig.tsbuildinfo

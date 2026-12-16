@@ -7,6 +7,9 @@
 - FotmobSync.Tests: .NET unit tests.
 - FootballWeb: React/Vite/Tailwind frontend.
 - docs/: business logic, database schema, and JSON samples.
+- db/schema.sql: source of truth for tables, columns, constraints and indexes.
+- .github/workflows/: ci.yml (restore, Release build, Release test on master pushes and PRs) and fotmob-sync.yml (weekly cron + manual run of FotmobSync).
+- docs/STATE.md: current status, next steps, open items; read it first every session.
 - Follow the data flow: FotMob -> FotmobSync -> Supabase (PostgreSQL) -> FootballApi -> FootballWeb.
 
 ## Commands
@@ -28,6 +31,7 @@
 ## Command use
 - Run web commands from `FootballWeb`.
 - Do not run the API or worker unless the task requires it.
+- Do not run FotmobSync locally unless the user asks; it writes to the shared live Supabase database.
 - Prefer these verified commands over guessed project-specific variants.
 
 ## Conventions
@@ -72,7 +76,8 @@
 | Task | Read only |
 |---|---|
 | Sync, mappers, or ETL | `docs/business_logic.md` ETL sections + `docs/json_samples.md` |
-| Tables, columns, or models | `docs/database_schema.md` |
+| Tables, columns, models, constraints | `db/schema.sql` (DDL) + `docs/database_schema.md` (meaning and code usage) |
+| Status, what is next, known issues | `docs/STATE.md` |
 | API routes | `docs/business_logic.md` section `Data Delivery Interface` |
 | UI-only task | None of the backend docs |
 
@@ -93,6 +98,7 @@
 - Run `npm run build` when FootballWeb changes and keep it green.
 
 - Update the matching doc section in the same task when a route, DTO, model, mapper, or sync behavior changes.
+- Update `docs/STATE.md` (Recent list) when the task changes project status; run `/wrap-up` at the end of a session.
 
 ## Working rules
 
@@ -107,3 +113,4 @@
 - Report anything unverified instead of guessing.
 
 - Preserve unrelated worktree changes; do not revert changes you did not make.
+- At session start run `/start`; the docs may be behind the code if commits exist after the last commit that touched `docs/STATE.md`.

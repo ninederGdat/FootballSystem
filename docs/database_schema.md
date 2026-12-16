@@ -17,7 +17,7 @@ The schema covers:
 - Match event modeling
 - AI-ready extensibility
 
-The schema is divided into three primary logical groups, plus one sync bookkeeping table:
+The schema is divided into three primary logical groups, plus three sync bookkeeping tables:
 
 1. Master Data
 2. Core Entities
@@ -257,6 +257,8 @@ Stores schedules, results, opponent details, competition metadata and status for
 
 `opponent_team_id` has no foreign key: opponents are an external/optional team reference. Sync stores the opponent identifier and name from FotMob, and the API uses `opponent_name` for search and display.
 
+There is no opponent code column. The 3-letter opponent code shown by the API is computed from the opponent id and name at read time (see business_logic.md), because Fotmob fixtures only give the opponent's id, name and score.
+
 ```text
 matches
     │
@@ -460,6 +462,68 @@ last_attempt_at: timestamptz, not null, default now()
 
 Records how many times lineup sync was attempted for a match and when the last attempt happened. It supports the lineup backfill for finished matches without lineups, so a match that keeps failing is not retried endlessly.
 
+## `sync_runs`
+
+```text
+id: bigint, identity (generated always), primary key
+started_at: timestamptz, not null, default now()
+finished_at: timestamptz, nullable
+status: text, not null, default 'running', CHECK in ('running', 'success', 'partial', 'failed')
+trigger: text, nullable
+run_url: text, nullable
+pending_stubs: integer, nullable
+```
+
+One row per sync run. `SyncRunRecorder` inserts it with status `running` when `FotmobSyncRunner` starts, then writes the final status and `finished_at` at the end. The `interrupted` status shown by the API is computed at read time and never stored.
+
+- `trigger` stores `GITHUB_EVENT_NAME` (`schedule` or `workflow_dispatch`) on GitHub Actions runs; local and Quartz runs write rows with a null trigger.
+- `run_url` is built from the `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_RUN_ID` variables, so only Actions runs have one.
+- `pending_stubs` is recorded after PHASE 1b (enrich stub players) and counts players with `is_stub = true`.
+- Each run has one or more rows in `sync_run_phases`.
+- Row Level Security is enabled and the only policies are read-only (SELECT) policies for the anon role; writes come from FotmobSync through the service role key.
+
+Database rules:
+
+- `sync_runs_pkey`: primary key on `id`.
+- `sync_runs_started_at_idx`: index on `started_at DESC`, backing the recent-runs listing.
+
+The columns, constraints and indexes of `sync_runs` and `sync_run_phases` are captured in `db/schema.sql` (2026-12-16 Supabase schema dump) and verified against the live database.
+
+## `sync_run_phases`
+
+```text
+id: bigint, identity (generated always), primary key
+run_id: bigint, not null, foreign key -> sync_runs.id
+phase_order: integer, not null
+name: text, not null
+status: text, not null, CHECK in ('success', 'failed')
+started_at: timestamptz, not null
+finished_at: timestamptz, not null
+error_message: text, nullable
+```
+
+One row per phase of a sync run. `SyncRunRecorder.RecordPhaseAsync` writes it with a 1-based `phase_order` in execution order and `status` `success` or `failed`; a failed phase is recorded and the workflow continues with the next phase. `error_message` stores the phase error truncated to 500 characters; it is never returned by the API — `GET /api/sync/runs` only exposes the names of failed phases.
+
+A run records 8 phases, in order:
+
+```text
+Load team snapshots
+PHASE 0: Teams
+PHASE 1: Squads (distinct players)
+PHASE 1b: Enrich stub players
+PHASE 2: Transfers
+PHASE 3: Resolve transfer status
+PHASE 4: Matches
+PHASE 5: Lineup backfill
+```
+
+`pending_stubs` on `sync_runs` is written between PHASE 1b and PHASE 2, so it is not a phase row.
+
+Database rules:
+
+- `sync_run_phases_run_id_fkey`: foreign key `run_id` -> `sync_runs.id`, default `ON DELETE NO ACTION` (deleting a run that still has phases is rejected).
+- `sync_run_phases_run_order_uq`: unique `(run_id, phase_order)`, so a phase appears at most once per run; it also covers lookups by `run_id`.
+
 ---
 
 # 6. Entity Relationships
@@ -525,6 +589,14 @@ One Player
     └──► Many Events as Assist Player (match_events.assist_player_id)
 ```
 
+## SyncRun → SyncRunPhases
+
+```text
+One SyncRun ──► Many SyncRun Phases  (sync_run_phases.run_id, foreign key)
+```
+
+Written by `SyncRunRecorder`; the foreign key uses the default `ON DELETE NO ACTION`, so deleting a run that still has phases is rejected.
+
 ## Relationships without foreign keys
 
 ```text
@@ -540,9 +612,9 @@ lineup_sync_attempts.match_id not linked to matches
 
 # 7. Referential Integrity
 
-The database declares foreign keys for `players`, `matches`, `lineups`, `lineup_players`, `match_events` and `position_roles` (see section 6). None of them declares an `ON DELETE` rule, so all use the default `NO ACTION`:
+The database declares foreign keys for `players`, `matches`, `lineups`, `lineup_players`, `match_events`, `position_roles` and `sync_run_phases` (see section 6). None of them declares an `ON DELETE` rule, so all use the default `NO ACTION`:
 
-- Deleting a team, player, match, lineup, position, role or formation that is still referenced is rejected.
+- Deleting a team, player, match, lineup, position, role, formation or sync run that is still referenced is rejected.
 - Nothing cascades and nothing is set to null automatically.
 - The application does not implement deletes for these entities.
 

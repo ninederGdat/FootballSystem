@@ -4,6 +4,7 @@
 -- tables are created after the tables they reference.
 --
 -- NOTES
+--  * sync_runs and sync_run_phases come from the Supabase schema dump of 2026-12-16.
 --  * The Supabase table dump lists constraints only, NOT standalone indexes.
 --    Indexes below (section 5) come from pg_indexes on the live database,
 --    also captured on 2026-11-05.
@@ -221,6 +222,49 @@ CREATE TABLE IF NOT EXISTS public.lineup_sync_attempts (
   last_attempt_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT lineup_sync_attempts_pkey PRIMARY KEY (match_id)
 );
+
+CREATE TABLE IF NOT EXISTS public.sync_runs (
+  id            bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  started_at    timestamptz NOT NULL DEFAULT now(),
+  finished_at   timestamptz,                 -- NULL while the run is still going
+  status        text NOT NULL DEFAULT 'running',  -- running | success | partial | failed
+  trigger       text,                        -- GITHUB_EVENT_NAME (schedule | workflow_dispatch); NULL for local runs
+  run_url       text,                        -- link to the GitHub Actions run
+  pending_stubs integer,                     -- stub players still pending after PHASE 1b
+  CONSTRAINT sync_runs_pkey PRIMARY KEY (id),
+  CONSTRAINT sync_runs_status_check
+    CHECK (status = ANY (ARRAY['running', 'success', 'partial', 'failed']))
+);
+
+CREATE TABLE IF NOT EXISTS public.sync_run_phases (
+  id            bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  run_id        bigint NOT NULL,
+  phase_order   integer NOT NULL,
+  name          text NOT NULL,
+  status        text NOT NULL,               -- success | failed
+  started_at    timestamptz NOT NULL,
+  finished_at   timestamptz NOT NULL,
+  error_message text,                        -- truncated to 500 chars; never returned by the API
+  CONSTRAINT sync_run_phases_pkey PRIMARY KEY (id),
+  CONSTRAINT sync_run_phases_status_check
+    CHECK (status = ANY (ARRAY['success', 'failed'])),
+  CONSTRAINT sync_run_phases_run_id_fkey
+    FOREIGN KEY (run_id) REFERENCES public.sync_runs (id)
+);
+
+-- Indexes (from pg_indexes on the live database, captured 2026-12-16).
+-- One row per (run, phase_order); also serves lookups of phases by run_id.
+CREATE UNIQUE INDEX IF NOT EXISTS sync_run_phases_run_order_uq
+  ON public.sync_run_phases (run_id, phase_order);
+
+-- Serves "latest N runs" (GET /api/sync/runs).
+CREATE INDEX IF NOT EXISTS sync_runs_started_at_idx
+  ON public.sync_runs (started_at DESC);
+-- Row Level Security is enabled on both tables. The anon role only has
+-- read-only (SELECT) policies; writes come from FotmobSync. Policy
+-- definitions are not captured by the table dump.
+ALTER TABLE public.sync_runs       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sync_run_phases ENABLE ROW LEVEL SECURITY;
 
 -- =========================================================
 -- 5. Constraints expected by sync code -- VERIFY before enabling

@@ -180,8 +180,8 @@ dotnet test FotmobSync.Tests
 
 **FotmobSync (GitHub Actions)**
 
-- Workflow: `.github/workflows/fotmob-sync.yml`, scheduled weekly (Monday 23:00 UTC) plus manual `workflow_dispatch`.
-- Repository secrets: `FOTMOB_XMAS_TOKEN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- Workflow: `.github/workflows/fotmob-sync.yml`, scheduled weekly (cron `0 2 * * 2`, Tuesday 02:00 UTC) plus manual `workflow_dispatch`; runs on `ubuntu-24.04` with a 30 minute timeout.
+- Repository secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 ---
 

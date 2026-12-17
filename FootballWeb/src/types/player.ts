@@ -63,8 +63,28 @@ export interface PlayerAppearanceDTO {
   roleShort: string | null;
   minuteIn: number | null;
   minuteOut: number | null;
+  minutesPlayed: number;
+  minuteOutEstimated: boolean;
   goals: number;
   assists: number;
+}
+
+// Mirrors FootballApi/DTOs/Players/PlayerStatsResponse.cs.
+// season null = all time. wins+draws+losses may be less than apps
+// (unfinished or scoreless matches are not counted).
+export interface PlayerStatsDTO {
+  playerId: number;
+  season: string | null;
+  apps: number;
+  starts: number;
+  minutes: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
 }
 
 export interface PlayerSummaryDTO {

@@ -4,19 +4,18 @@
 - Docs are current as of the last commit that touched this file (`git log -1 --format=%h -- docs/STATE.md`). Commits after it that did not update this file mean docs may be stale; run `/sync-docs`.
 
 ## Recent (max 10 lines; newest first; /wrap-up rolls older lines into "Older work")
-- 2026-12-16: AGENTS.md, .ignore and Copilot pointer added; docs and db/schema.sql updated for sync_runs/sync_run_phases, health endpoints, rate limiting, opponentCode/currentTeamCode.
-- 2026-12-16: FotmobBrowserClient (Playwright) replaced the HttpClient FotmobClient after Fotmob returned 401 on /api/data/teams; weekly workflow green again.
-- 2026-12-15: API rate limit (60 requests / 60 s per client IP, 429 + Retry-After, /health exempt) verified on Render.
+- 2026-12-17: GET /api/players/{id}/stats (season/all-time, 400/404) with AppearanceMinutes, MatchResultResolver and shared PlayerMatchContribution; appearances gained minutesPlayed/minuteOutEstimated; match/event id fetches chunked at 50; tests 245 -> 282.
+- 2026-12-17: player_appearances_v DDL captured into db/schema.sql with the unused-substitute filter (starter OR minute_in) — the CREATE OR REPLACE VIEW must still be applied on Supabase by hand.
+- 2026-12-17: PlayerDetail stat cards (Apps/Starts/Minutes/Goals/Assists/Cards, W·D·L under Apps) + season dropdown ("All time" default, placeholderData); appearances table shows backend totals and "0' – FT" for estimated exits; npm build green.
 
 ## Older work
-- Phases 1-3 closed: CI, db/schema.sql, test suite (245 tests), two-club support (Chelsea 8455 / Strasbourg 9848), sync_runs + in-app sync bell, opponentCode, health checks, rate limit.
+- Phases 1-3 closed: CI, db/schema.sql, test suite, two-club support (Chelsea 8455 / Strasbourg 9848), sync_runs + in-app sync bell, opponentCode, health checks, rate limit; AGENTS/.ignore/Copilot docs; FotmobBrowserClient (Playwright) replaced HttpClient after Fotmob 401; rate limit verified on Render.
 
 ## Next (ordered)
-1. PlayerDetail W/D/L result column and stat cards (Stitch mockup first, backend after).
-2. Move tracked-club abbr/leagueName into GET /api/teams and drop hardcoded TRACKED_TEAMS in FootballWeb/src/lib/teams.ts.
-3. Reconciliation job for non-squad players; PHASE 3 should read the transfers table (and auto-create "back to parent club" rows for expired loan-ins).
-4. Former players (open question: separate list vs filter on the players page).
-5. Sync cadence (idea: skip unchanged players); only if timing becomes a problem.
+1. Move tracked-club abbr/leagueName into GET /api/teams and drop hardcoded TRACKED_TEAMS in FootballWeb/src/lib/teams.ts.
+2. Reconciliation job for non-squad players; PHASE 3 should read the transfers table (and auto-create "back to parent club" rows for expired loan-ins).
+3. Former players (open question: separate list vs filter on the players page).
+4. Sync cadence (idea: skip unchanged players); only if timing becomes a problem.
 
 ## Open items
 - README.md stale: sync schedule text and a FOTMOB_XMAS_TOKEN row; FootballWeb/README.md still has old Milestone 1 text.

@@ -1,5 +1,5 @@
 import type { PlayerAppearanceDTO } from "../../types/player";
-import { formatMatchDate, formatMinuteRange } from "../../lib/format";
+import { formatAppearanceMinutes, formatMatchDate } from "../../lib/format";
 import { EmptyState } from "../common/States";
 import { ClubCell } from "./ClubCell";
 
@@ -33,12 +33,6 @@ export function AppearanceList({
         </thead>
         <tbody className="text-body-sm font-body-sm">
           {appearances.map((a, i) => {
-            // minuteOut = null is meaningful (see formatMinuteRange) - only
-            // derive total minutes when both bounds are present.
-            const totalMinutes =
-              a.minuteIn !== null && a.minuteOut !== null
-                ? Math.max(0, a.minuteOut - a.minuteIn)
-                : null;
             return (
               <tr
                 key={a.matchId}
@@ -67,13 +61,21 @@ export function AppearanceList({
                   )}
                   {a.roleShort ? ` · ${a.roleShort}` : ""}
                   {" · "}
-                  {formatMinuteRange(a.minuteIn, a.minuteOut)}
-                  {totalMinutes !== null && (
-                    <span className="text-on-surface font-semibold">
-                      {" "}
-                      ({totalMinutes}')
-                    </span>
-                  )}
+                  <span
+                    title={
+                      a.minuteOutEstimated ? "Estimated full time" : undefined
+                    }
+                  >
+                    {formatAppearanceMinutes(
+                      a.minuteIn,
+                      a.minuteOut,
+                      a.minuteOutEstimated,
+                    )}
+                  </span>
+                  <span className="text-on-surface font-semibold">
+                    {" "}
+                    ({a.minutesPlayed}')
+                  </span>
                 </td>
                 <td
                   className={`px-4 text-right font-data-mono text-data-mono tabular-nums whitespace-nowrap ${

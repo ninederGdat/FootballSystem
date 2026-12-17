@@ -3,6 +3,7 @@ import type {
   PlayerAppearanceDTO,
   PlayerProfileDTO,
   PlayerSearchQuery,
+  PlayerStatsDTO,
   PlayerSummaryDTO,
 } from "../types/player";
 import type { PagedResponse } from "../types/transfer";
@@ -22,6 +23,20 @@ export function getPlayerAppearances(
   return apiGet<PagedResponse<PlayerAppearanceDTO>>(
     `/api/players/${playerId}/appearances`,
     { page, pageSize },
+    { signal },
+  );
+}
+
+// GET /api/players/{playerId}/stats — PlayerStatsResponse (season null = all time).
+// "all" (the dropdown sentinel) means all time: omit the param entirely.
+export function getPlayerStats(
+  playerId: number,
+  season?: string,
+  signal?: AbortSignal,
+) {
+  return apiGet<PlayerStatsDTO>(
+    `/api/players/${playerId}/stats`,
+    { season: season && season !== "all" ? season : undefined },
     { signal },
   );
 }

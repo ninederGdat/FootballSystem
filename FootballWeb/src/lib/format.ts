@@ -14,16 +14,19 @@ export function formatMinute(
   return stoppageTime ? `${minute}+${stoppageTime}'` : `${minute}'`;
 }
 
-// minuteOut = null is meaningful (still on the pitch / data not recorded
-// downstream) - never coerce it to 90.
-export function formatMinuteRange(
+// minuteOut = null means "played to full time" per the backend rule
+// (FootballApi AppearanceMinutes: end = 90, or 120 after a shootout). The
+// backend flags such rows with minuteOutEstimated = true; the raw wire value
+// is never coerced here - the estimate only surfaces as "FT" in the range
+// and in the backend-computed total minutes.
+export function formatAppearanceMinutes(
   minuteIn: number | null,
   minuteOut: number | null,
+  minuteOutEstimated: boolean,
 ): string {
-  if (minuteIn === null && minuteOut === null) return "—";
-  const inStr = minuteIn ?? "0";
-  const outStr = minuteOut ?? "—";
-  return `${inStr}' – ${outStr}${typeof outStr === "number" ? "'" : ""}`;
+  const inStr = `${minuteIn ?? 0}'`;
+  if (minuteOutEstimated || minuteOut === null) return `${inStr} – FT`;
+  return `${inStr} – ${minuteOut}'`;
 }
 
 export function formatLoanDate(iso: string): string {

@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useContextTeam } from "../features/team-context/TeamContext";
-import { usePlayer, usePlayerAppearances } from "../features/players/hooks";
+import {
+  usePlayer,
+  usePlayerAppearances,
+  usePlayerStats,
+} from "../features/players/hooks";
+import { useSeasons } from "../features/seasons/hooks";
 import { AppearanceList } from "../components/player/AppearanceList";
+import { StatsCardRow } from "../components/player/StatsCardRow";
 import { ProfileLoanLine } from "../features/players/ProfileLoanLine";
 import { LoadingState, ErrorState } from "../components/common/States";
 import {
@@ -56,9 +62,20 @@ export function PlayerDetailPage() {
   const { playerId } = useParams<{ playerId: string }>();
   const id = Number(playerId);
   const [page, setPage] = useState(1);
+  // "all" = all time; only ever fed to the stats query, never the table.
+  const [season, setSeason] = useState("all");
 
   const profile = usePlayer(id);
   const appearances = usePlayerAppearances(id, page, 20);
+  const stats = usePlayerStats(id, season);
+  const seasons = useSeasons();
+  const seasonOptions = [
+    { code: "all", label: "All time" },
+    ...(seasons.data?.data.map((item) => ({
+      code: item.code,
+      label: item.name,
+    })) ?? []),
+  ];
 
   if (!Number.isFinite(id)) {
     return <ErrorState error={new Error("Invalid player ID in URL.")} />;
@@ -205,6 +222,47 @@ export function PlayerDetailPage() {
             {player.status.injuryDescription}
           </p>
         )}
+      </div>
+
+      {/* Season stats */}
+      <div className="bg-surface-container-low rounded-xl p-5 shadow-sm flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="font-headline-sm text-headline-sm text-on-surface">
+              Season stats
+            </h2>
+            <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+              All competitions
+            </p>
+          </div>
+          <div className="relative self-start sm:self-auto">
+            <select
+              aria-label="Select season"
+              value={season}
+              disabled={seasons.isLoading || seasons.isError}
+              onChange={(e) => setSeason(e.target.value)}
+              className="appearance-none bg-surface-container-low border border-outline-variant rounded pl-3 pr-8 py-1.5 text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors cursor-pointer"
+            >
+              {seasonOptions.map((opt) => (
+                <option
+                  key={opt.code}
+                  value={opt.code}
+                  className="bg-surface-container-low text-on-surface"
+                >
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <span className="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-outline pointer-events-none text-[16px]">
+              expand_more
+            </span>
+          </div>
+        </div>
+        <StatsCardRow
+          stats={stats.data}
+          isLoading={stats.isLoading}
+          isError={!!stats.error}
+        />
       </div>
 
       {/* Match Appearances */}

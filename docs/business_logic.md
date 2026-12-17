@@ -197,11 +197,22 @@ Implemented read routes include:
 - `GET /api/matches` (filters: `fromDate`, `toDate`, `season`, `opponent`, `status`, `page`, `pageSize`) and `GET /api/matches/{matchId}`
 - `GET /api/matches/{matchId}/lineup`
 - `GET /api/players` (filters: `search`, `teamId`, `positionCode`, `nationality`, `transferStatus`, `page`, `pageSize`), `GET /api/players/{playerId}`, and `GET /api/players/{playerId}/appearances`
+- `GET /api/players/{playerId}/stats` (filter: `season`; omitted, empty, or `all` = all time; unknown code = 400): aggregate stats for one player — `Apps`, `Starts`, `Minutes`, `Wins`/`Draws`/`Losses`, `Goals`, `Assists`, `YellowCards`, `RedCards`. See "Player stats and minutes rules" below.
 - `GET /api/competitions` and `GET /api/seasons`
 - `GET /api/transfers` (supports player, club, transfer-type, loan, contract-extension, date/season, and pagination filters)
 - `GET /api/transfers/statistics` (filters: `season`, `teamId`, `onLoan`)
 
 Season definitions come from the validated `Seasons` options. Match and transfer season filters constrain any supplied date range to the configured season boundaries.
+
+### Player stats and minutes rules
+
+`GET /api/players/{playerId}/stats` aggregates server-side from the `player_appearances_v` view plus `matches` and `match_events` (no per-match N+1 queries; match/event id fetches are chunked at 50 ids). Definitions:
+
+- **Appearance**: a `lineup_players` row that is a starter (`is_starter = true`) or has a recorded entry minute (`minute_in IS NOT NULL`). Unused substitutes are excluded — the view's WHERE enforces this (`AND (lp.is_starter OR lp.minute_in IS NOT NULL)`), so the code never re-filters.
+- **Minutes** (`AppearanceMinutes.Compute`): `start = minuteIn ?? 0`; `end = minuteOut ?? (matchHadShootout ? 120 : 90)`; `minutesPlayed = max(0, end - start)`; `minuteOutEstimated = minuteOut is null`. A missing exit minute means "played until full time" — it is never coerced on the wire for the appearances list, but the stats sum does use the estimate. Limits: stoppage time is ignored, and extra time decided without a shootout is undercounted because the shootout flag is the only signal available.
+- **Goals/assists**: one shared helper (`PlayerMatchContribution`) serves both the appearances list and the stats endpoint. Goals are `event_type = "goal"` with `player_id` (own goals excluded); assists are `assist_player_id` regardless of event type.
+- **Cards**: `YellowCards` counts `event_type = "yellow"`; `RedCards` counts `red` and `yellow_red` (second-yellow dismissal counts as a red).
+- **W/D/L** (`MatchResultResolver`, pure static, owner perspective): for every view row `played_for_team_id` equals the match owner `matches.team_id`. Shootout goals are subtracted first (`MatchScoreExtensions.RegularScore*`); a level regular score is decided by the shootout when both penalty values are known and unequal, otherwise it is a draw. Matches that are not `FINISHED` or have null scores return null and are not counted, so `Wins + Draws + Losses` may be less than `Apps`. This is the C# twin of `matchOutcome` in `FootballWeb/src/lib/format.ts`; the two must stay in sync.
 
 ### Health Endpoints
 

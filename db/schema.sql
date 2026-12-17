@@ -213,6 +213,37 @@ CREATE TABLE IF NOT EXISTS public.match_events (
 );
 
 -- =========================================================
+-- 3b. Read model view
+-- =========================================================
+-- player_appearances_v: one row per lineup_players entry that counts as an
+-- appearance, joined to its match. Captured verbatim from the live database
+-- on 2026-12-17; the only intentional difference from that capture is the
+-- last WHERE line (unused substitutes are not appearances):
+--   AND (lp.is_starter OR lp.minute_in IS NOT NULL)
+-- Run this CREATE OR REPLACE VIEW on Supabase when applying this schema.
+-- Read model in code: FootballApi/Repositories/Lineup/PlayerAppearanceViewClean.cs.
+
+CREATE OR REPLACE VIEW public.player_appearances_v AS
+ SELECT lp.id AS lineup_player_id,
+    lp.player_id,
+    lp.lineup_id,
+    l.match_id,
+    m.match_date,
+    m.opponent_name,
+    m.competition_name,
+    m.team_id AS played_for_team_id,
+    lp.is_starter,
+    lp.position_code,
+    lp.role_id,
+    lp.minute_in,
+    lp.minute_out
+   FROM lineup_players lp
+     JOIN lineups l ON l.id = lp.lineup_id
+     JOIN matches m ON m.match_id = l.match_id
+  WHERE lp.player_id IS NOT NULL
+    AND (lp.is_starter OR lp.minute_in IS NOT NULL);
+
+-- =========================================================
 -- 4. Sync bookkeeping
 -- =========================================================
 

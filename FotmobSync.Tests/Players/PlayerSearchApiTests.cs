@@ -1,3 +1,4 @@
+using FootballApi.Configuration;
 using FootballApi.Controllers;
 using FootballApi.DTOs.Common;
 using FootballApi.DTOs.Players;
@@ -9,6 +10,7 @@ using FootballApi.Repositories.PositionRole;
 using FootballApi.Repositories.Team;
 using FootballApi.Repositories.Transfer;
 using FootballApi.Services.Player;
+using FootballApi.Services.Season;
 using FootballApi.Services.Transfer;
 using FootballSystem.Shared.Models.Clean;
 using FootballSystem.Shared.Players;
@@ -336,6 +338,7 @@ public class PlayerSearchApiTests
             new StubLineupRepository(),
             new StubTransferService(),
             new FakeTransferRepository(),
+            new StubSeasonService(),
             NullLogger<PlayerService>.Instance);
 
     private static PlayerClean Player(long id, string? preferredPositionCode = null) => new()
@@ -446,8 +449,21 @@ public class PlayerSearchApiTests
             long playerId, int page, int pageSize, CancellationToken ct = default) =>
             throw new NotSupportedException();
 
+        public Task<PlayerStatsData> GetPlayerStatsDataAsync(
+            long playerId, DateTime? fromDate, DateTime? toDate, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
         public Task<List<LineupClean>> GetByIdsAsync(List<long> lineupIds, CancellationToken ct = default) =>
             throw new NotSupportedException();
+    }
+
+    private sealed class StubSeasonService : ISeasonService
+    {
+        public SeasonDefinition Resolve(string seasonCode) => throw new NotSupportedException();
+
+        public SeasonDefinition ResolveCurrent(DateTime utcNow) => throw new NotSupportedException();
+
+        public IReadOnlyList<SeasonDefinition> GetAvailableSeasons() => throw new NotSupportedException();
     }
 
     private sealed class StubTransferService : ITransferService
@@ -509,6 +525,10 @@ public class PlayerSearchApiTests
 
         public Task<PagedResponse<PlayerAppearanceResponse>> GetPlayerAppearancesAsync(
             long playerId, int page, int pageSize, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<PlayerStatsResponse> GetPlayerStatsAsync(
+            long playerId, string? season, CancellationToken ct) =>
             throw new NotSupportedException();
 
         public Task<PagedResponse<PlayerSummaryResponse>> SearchPlayersAsync(

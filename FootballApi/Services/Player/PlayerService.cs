@@ -6,6 +6,8 @@ using FootballApi.Repositories.Position;
 using FootballApi.Repositories.PositionRole;
 using FootballApi.Repositories.Team;
 using FootballApi.Repositories.Transfer;
+using FootballApi.Services.Match;
+using FootballApi.Services.Season;
 using FootballApi.Services.Transfer;
 using FootballSystem.Shared.Models.Clean;
 using FootballSystem.Shared.Players;
@@ -30,6 +32,7 @@ namespace FootballApi.Services.Player
         private readonly ILineupRepository _lineupRepository;
         private readonly ITransferService _transferService;
         private readonly ITransferRepository _transferRepository;
+        private readonly ISeasonService _seasonService;
         private readonly ILogger<PlayerService> _logger;
 
         public PlayerService(
@@ -40,6 +43,7 @@ namespace FootballApi.Services.Player
             ILineupRepository lineupRepository,
             ITransferService transferService,
             ITransferRepository transferRepository,
+            ISeasonService seasonService,
             ILogger<PlayerService> logger)
         {
             _playerRepository = playerRepository;
@@ -49,6 +53,7 @@ namespace FootballApi.Services.Player
             _lineupRepository = lineupRepository;
             _transferService = transferService;
             _transferRepository = transferRepository;
+            _seasonService = seasonService;
             _logger = logger;
         }
 
@@ -214,12 +219,98 @@ namespace FootballApi.Services.Player
                     RoleShort = item.RoleId.HasValue ? rolesById.GetValueOrDefault(item.RoleId.Value)?.RoleShort : null,
                     MinuteIn = item.MinuteIn,
                     MinuteOut = item.MinuteOut,
+                    MinutesPlayed = item.MinutesPlayed,
+                    MinuteOutEstimated = item.MinuteOutEstimated,
                     Goals = item.Goals,
                     Assists = item.Assists
                 };
             }).ToList();
 
             return CreatePagedResponse(appearances, page, pageSize, raw.TotalCount);
+        }
+
+        // ---------------------------------------------------------------
+        // GET /api/players/{playerId}/stats?season=
+        // ---------------------------------------------------------------
+        // Aggregates from the repository bundle; no per-match N+1 queries.
+        // W/D/L uses the match owner perspective (matches.team_id) which equals
+        // played_for_team_id for every player_appearances_v row.
+        public async Task<PlayerStatsResponse> GetPlayerStatsAsync(
+            long playerId, string? season, CancellationToken ct)
+        {
+            var player = await _playerRepository.GetByIdAsync(playerId, ct);
+            if (player is null)
+            {
+                _logger.LogWarning("Player {PlayerId} not found.", playerId);
+                throw new PlayerNotFoundException(playerId);
+            }
+
+            DateTime? fromDate = null;
+            DateTime? toDate = null;
+            string? seasonCode = null;
+            var requestedSeason = season?.Trim();
+            if (!string.IsNullOrEmpty(requestedSeason) &&
+                !string.Equals(requestedSeason, "all", StringComparison.OrdinalIgnoreCase))
+            {
+                // Unknown code -> BadRequestException -> HTTP 400 (SeasonResolver).
+                var definition = _seasonService.Resolve(requestedSeason);
+                var range = SeasonDateRange.Constrain(definition);
+                fromDate = range.FromDate;
+                toDate = range.ToDateExclusive;
+                seasonCode = definition.Code;
+            }
+
+            var data = await _lineupRepository.GetPlayerStatsDataAsync(playerId, fromDate, toDate, ct);
+
+            var matchesById = data.Matches
+                .GroupBy(m => m.MatchId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var stats = new PlayerStatsResponse
+            {
+                PlayerId = playerId,
+                Season = seasonCode,
+                Apps = data.Items.Count,
+                Minutes = data.Items.Sum(i => i.MinutesPlayed),
+                Goals = data.Items.Sum(i => i.Goals),
+                Assists = data.Items.Sum(i => i.Assists)
+            };
+
+            foreach (var item in data.Items)
+            {
+                if (item.IsStarter)
+                    stats.Starts++;
+
+                // Missing match row or unfinished/scoreless match -> not counted
+                // (Wins + Draws + Losses may be less than Apps by design).
+                var result = matchesById.TryGetValue(item.MatchId, out var match)
+                    ? MatchResultResolver.Resolve(match)
+                    : null;
+                switch (result)
+                {
+                    case MatchResultKind.Win: stats.Wins++; break;
+                    case MatchResultKind.Draw: stats.Draws++; break;
+                    case MatchResultKind.Loss: stats.Losses++; break;
+                }
+            }
+
+            foreach (var e in data.Events)
+            {
+                if (e.PlayerId != playerId)
+                    continue;
+                switch (e.EventType)
+                {
+                    case "yellow":
+                        stats.YellowCards++;
+                        break;
+                    case "red":
+                    case "yellow_red":
+                        stats.RedCards++;
+                        break;
+                }
+            }
+
+            return stats;
         }
 
         // ---------------------------------------------------------------

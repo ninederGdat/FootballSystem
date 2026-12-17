@@ -43,6 +43,20 @@ public class PlayersController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Tổng hợp thống kê của cầu thủ (Apps/Starts/Minutes/W-D-L/Goals/Assists/Cards); season = mã mùa giải, "all" hoặc bỏ trống = tất cả</summary>
+    [HttpGet("{playerId:long}/stats")]
+    [ProducesResponseType(typeof(PlayerStatsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlayerStatsResponse>> GetPlayerStats(
+        int playerId,
+        [FromQuery] string? season,
+        CancellationToken ct)
+    {
+        var result = await _playerService.GetPlayerStatsAsync(playerId, season, ct);
+        return Ok(result);
+    }
+
     /// <summary>Tìm kiếm cầu thủ theo tên, đội, vị trí, quốc tịch, hoặc trạng thái (phân trang)</summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResponse<PlayerSummaryResponse>), StatusCodes.Status200OK)]

@@ -67,6 +67,12 @@ export interface PlayerAppearanceDTO {
   minuteOutEstimated: boolean;
   goals: number;
   assists: number;
+  homeOrAway: string | null; // "home" | "away" | null, as stored on matches
+  result: "W" | "D" | "L" | null; // player's team perspective; null = unfinished/scoreless
+  scoreFor: number | null; // regular time, player's team first; null when result is null
+  scoreAgainst: number | null;
+  penaltyFor: number | null; // shootout; both null when there was no shootout
+  penaltyAgainst: number | null;
 }
 
 // Mirrors FootballApi/DTOs/Players/PlayerStatsResponse.cs.

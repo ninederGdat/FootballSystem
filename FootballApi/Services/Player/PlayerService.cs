@@ -222,7 +222,13 @@ namespace FootballApi.Services.Player
                     MinutesPlayed = item.MinutesPlayed,
                     MinuteOutEstimated = item.MinuteOutEstimated,
                     Goals = item.Goals,
-                    Assists = item.Assists
+                    Assists = item.Assists,
+                    HomeOrAway = item.HomeOrAway,
+                    Result = item.Result,
+                    ScoreFor = item.ScoreFor,
+                    ScoreAgainst = item.ScoreAgainst,
+                    PenaltyFor = item.PenaltyFor,
+                    PenaltyAgainst = item.PenaltyAgainst
                 };
             }).ToList();
 

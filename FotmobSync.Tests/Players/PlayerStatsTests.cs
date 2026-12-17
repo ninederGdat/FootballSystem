@@ -159,6 +159,45 @@ public class PlayerStatsTests
         Assert.True(stats.Wins + stats.Draws + stats.Losses < stats.Apps);
     }
 
+    [Fact]
+    public async Task GetPlayerStatsAsync_ResultParity_CountingRowsEqualsStatsTotals()
+    {
+        // Rows: W (home 2-1), D (away 1-1), shootout W (home 7-6, 6-5),
+        // ongoing (not counted), missing match row (not counted).
+        var rows = new List<PlayerAppearanceViewClean>
+        {
+            Row(matchId: 401, isStarter: true, minuteIn: 0, minuteOut: 90),
+            Row(matchId: 402, isStarter: true, minuteIn: 0, minuteOut: 90),
+            Row(matchId: 403, isStarter: true, minuteIn: 0, minuteOut: 90),
+            Row(matchId: 404, isStarter: false, minuteIn: 75, minuteOut: null),
+            Row(matchId: 405, isStarter: false, minuteIn: 60, minuteOut: 80),
+        };
+        var matches = new List<MatchClean>
+        {
+            Match(matchId: 401, homeOrAway: "home", scoreHome: 2, scoreAway: 1),
+            Match(matchId: 402, homeOrAway: "away", scoreHome: 1, scoreAway: 1),
+            Match(matchId: 403, homeOrAway: "home", scoreHome: 7, scoreAway: 6, penaltyHome: 6, penaltyAway: 5),
+            Match(matchId: 404, homeOrAway: "home", scoreHome: 1, scoreAway: 1, status: "ONGOING"),
+        };
+        var events = new List<MatchEventClean>();
+
+        var records = PlayerAppearanceMapper.ToRecords(rows, events, matches, PlayerId);
+        var stats = await CreateService(
+                new FakePlayerRepository(existing: true),
+                new FakeLineupRepository(new PlayerStatsData(records, matches, events)))
+            .GetPlayerStatsAsync(PlayerId, season: null, default);
+
+        Assert.Equal(5, stats.Apps);
+        Assert.Equal(records.Count(r => r.Result == "W"), stats.Wins);
+        Assert.Equal(records.Count(r => r.Result == "D"), stats.Draws);
+        Assert.Equal(records.Count(r => r.Result == "L"), stats.Losses);
+        Assert.Equal(stats.Apps - (stats.Wins + stats.Draws + stats.Losses),
+            records.Count(r => r.Result == null));
+        Assert.Equal(2, stats.Wins);
+        Assert.Equal(1, stats.Draws);
+        Assert.Equal(0, stats.Losses);
+    }
+
     // ---------------------------------------------------------------
     // Season handling
     // ---------------------------------------------------------------

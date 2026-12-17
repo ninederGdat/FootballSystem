@@ -8,6 +8,7 @@ import {
 } from "../components/common/States";
 import { SectionCard } from "../components/common/SectionCard";
 import { formatLoanDate, matchOutcome } from "../lib/format";
+import { RESULT_TONES } from "../lib/resultTones";
 import { useSeasons } from "../features/seasons/hooks";
 import { useTransferStatistics } from "../features/transfers/hooks";
 import { useMatches } from "../features/matches/hooks";
@@ -26,13 +27,6 @@ function formatEuroAmount(amount: number): string {
   }
   return `€${amount.toLocaleString()}`;
 }
-
-// Result tones per the approved pill colors: W green, D amber, L rose.
-const RESULT_TONES: Record<"W" | "D" | "L", string> = {
-  W: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-  D: "border-amber-500/20 bg-amber-500/10 text-amber-400",
-  L: "border-rose-500/20 bg-rose-500/10 text-rose-400",
-};
 
 // W / D / L of the viewed club via lib matchOutcome (a shootout decides a
 // level match); no result when a score is null.

@@ -4,6 +4,7 @@
 - Docs are current as of the last commit that touched this file (`git log -1 --format=%h -- docs/STATE.md`). Commits after it that did not update this file mean docs may be stale; run `/sync-docs`.
 
 ## Recent (max 10 lines; newest first; /wrap-up rolls older lines into "Older work")
+- 2026-12-17: Appearance RESULT column + vs/at opponent prefixes: appearances items gained homeOrAway/result/scoreFor/scoreAgainst/penaltyFor/penaltyAgainst (MatchResultResolver reused, no extra queries); RESULT_TONES/RESULT_DOTS shared in src/lib/resultTones.ts; tests 282 -> 290.
 - 2026-12-17: GET /api/players/{id}/stats (season/all-time, 400/404) with AppearanceMinutes, MatchResultResolver and shared PlayerMatchContribution; appearances gained minutesPlayed/minuteOutEstimated; match/event id fetches chunked at 50; tests 245 -> 282.
 - 2026-12-17: player_appearances_v DDL captured into db/schema.sql with the unused-substitute filter (starter OR minute_in) — the CREATE OR REPLACE VIEW must still be applied on Supabase by hand.
 - 2026-12-17: PlayerDetail stat cards (Apps/Starts/Minutes/Goals/Assists/Cards, W·D·L under Apps) + season dropdown ("All time" default, placeholderData); appearances table shows backend totals and "0' – FT" for estimated exits; npm build green.

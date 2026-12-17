@@ -1,7 +1,20 @@
 import type { PlayerAppearanceDTO } from "../../types/player";
-import { formatAppearanceMinutes, formatMatchDate } from "../../lib/format";
+import {
+  formatAppearanceMinutes,
+  formatAppearanceResult,
+  formatMatchDate,
+} from "../../lib/format";
+import { RESULT_DOTS, RESULT_TONES } from "../../lib/resultTones";
 import { EmptyState } from "../common/States";
 import { ClubCell } from "./ClubCell";
+
+// "vs X" at home, "at X" away, no prefix when home/away is unknown.
+function opponentLabel(opponentName: string | null, homeOrAway: string | null) {
+  const name = opponentName ?? "—";
+  if (homeOrAway === "home") return `vs ${name}`;
+  if (homeOrAway === "away") return `at ${name}`;
+  return name;
+}
 
 export function AppearanceList({
   appearances,
@@ -26,6 +39,7 @@ export function AppearanceList({
             <th className="px-4 text-left font-bold">Competition</th>
             <th className="px-4 text-left font-bold">Club</th>
             <th className="px-4 text-left font-bold">Opponent</th>
+            <th className="px-4 text-center font-bold">Result</th>
             <th className="px-4 text-left font-bold">Playing Time</th>
             <th className="px-4 text-right font-bold">Goals</th>
             <th className="px-4 text-right font-bold">Assists</th>
@@ -51,7 +65,33 @@ export function AppearanceList({
                   <ClubCell team={a.playedForTeam} />
                 </td>
                 <td className="px-4 whitespace-nowrap text-on-surface font-medium">
-                  {a.opponentName ?? "—"}
+                  {opponentLabel(a.opponentName, a.homeOrAway)}
+                </td>
+                <td className="px-4 text-center whitespace-nowrap">
+                  {a.result !== null ? (
+                    <span
+                      className={`inline-flex h-6 items-center gap-1.5 rounded border px-2 font-data-mono text-[12px] font-semibold ${
+                        RESULT_TONES[a.result]
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          RESULT_DOTS[a.result]
+                        }`}
+                      />
+                      {formatAppearanceResult(
+                        a.result,
+                        a.scoreFor,
+                        a.scoreAgainst,
+                        a.penaltyFor,
+                        a.penaltyAgainst,
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-data-mono text-[12px] text-on-surface-variant">
+                      —
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 whitespace-nowrap font-data-mono text-data-mono text-on-surface-variant">
                   {a.isStarter ? (

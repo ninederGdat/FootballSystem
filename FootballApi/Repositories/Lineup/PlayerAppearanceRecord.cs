@@ -16,4 +16,10 @@ public class PlayerAppearanceRecord
     public bool MinuteOutEstimated { get; set; }
     public int Goals { get; set; }
     public int Assists { get; set; }
+    public string? HomeOrAway { get; set; }
+    public string? Result { get; set; }
+    public int? ScoreFor { get; set; }
+    public int? ScoreAgainst { get; set; }
+    public int? PenaltyFor { get; set; }
+    public int? PenaltyAgainst { get; set; }
 }
